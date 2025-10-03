@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackjack Card Counting</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: Arial, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .game-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 900px;
+            width: 100%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+        
+        .stat-box {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px 25px;
+            border-radius: 10px;
+            text-align: center;
+            min-width: 150px;
+        }
+        
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.8;
+            margin-bottom: 5px;
+        }
+        
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: bold;
+        }
+        
+        .game-area {
+            background: rgba(0, 100, 0, 0.3);
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+        
+        .hand {
+            margin-bottom: 30px;
+        }
+        
+        .hand-title {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .cards {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+        
+        .card {
+            background: white;
+            color: black;
+            width: 70px;
+            height: 100px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5em;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .card.red {
+            color: #e74c3c;
+        }
+        
+        .card.hidden {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+        }
+        
+        .hand-value {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        
+        button {
+            background: linear-gradient(135deg, #27ae60 0%, #229954 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .btn-stand {
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+        }
+        
+        .bet-area {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .bet-area input {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            border-radius: 8px;
+            border: none;
+            width: 150px;
+            text-align: center;
+            margin: 0 10px;
+        }
+        
+        .message {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 1.3em;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+        
+        .message.win {
+            background: rgba(39, 174, 96, 0.3);
+        }
+        
+        .message.lose {
+            background: rgba(231, 76, 60, 0.3);
+        }
+        
+        .message.push {
+            background: rgba(241, 196, 15, 0.3);
+        }
+        
+        .info {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="header">
+            <h1>BLACKJACK</h1>
+            <p>Hi-Lo Card Counting System</p>
+        </div>
+        
+        <div class="stats">
+            <div class="stat-box">
+                <div class="stat-label">BANKROLL</div>
+                <div class="stat-value" id="bankroll">$1000</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">RUNNING COUNT</div>
+                <div class="stat-value" id="count">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">CARDS LEFT</div>
+                <div class="stat-value" id="cardsLeft">104</div>
+            </div>
+        </div>
+        
+        <div id="message" class="message" style="display: none;"></div>
+        
+        <div class="bet-area" id="betArea">
+            <label for="betInput">Enter Bet: $</label>
+            <input type="number" id="betInput" min="1" value="10">
+            <button id="dealBtn">DEAL</button>
+        </div>
+        
+        <div class="game-area">
+            <div class="hand">
+                <div class="hand-title">DEALER <span class="hand-value" id="dealerValue"></span></div>
+                <div class="cards" id="dealerCards"></div>
+            </div>
+            
+            <div class="hand">
+                <div class="hand-title">PLAYER <span class="hand-value" id="playerValue"></span></div>
+                <div class="cards" id="playerCards"></div>
+            </div>
+        </div>
+        
+        <div class="controls" id="controls" style="display: none;">
+            <button id="hitBtn">HIT</button>
+            <button id="standBtn" class="btn-stand">STAND</button>
+        </div>
+        
+        <div class="info">
+            <strong>Counting System:</strong> 2-6: +1 | 7-9: 0 | 10-A: -1 | 
+            <strong>Rules:</strong> Dealer hits until 17+
+        </div>
+    </div>
+
+    <script>
+        var CARD_VALUES = {
+            '2': 1, '3': 1, '4': 1, '5': 1, '6': 1,
+            '7': 0, '8': 0, '9': 0,
+            '10': -1, 'J': -1, 'Q': -1, 'K': -1, 'A': -1
+        };
+
+        var shoe = [];
+        var playerHand = [];
+        var dealerHand = [];
+        var bankroll = 1000;
+        var runningCount = 0;
+        var currentBet = 0;
+        var gameActive = false;
+        var dealerRevealed = false;
+
+        function createDeck() {
+            var ranks = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
+            var suits = ['\u2660', '\u2665', '\u2666', '\u2663'];
+            var deck = [];
+            for (var i = 0; i < ranks.length; i++) {
+                for (var j = 0; j < suits.length; j++) {
+                    deck.push({ rank: ranks[i], suit: suits[j] });
+                }
+            }
+            return deck;
+        }
+
+        function shuffleShoe() {
+            shoe = [];
+            for (var i = 0; i < 2; i++) {
+                shoe = shoe.concat(createDeck());
+            }
+            for (var i = shoe.length - 1; i > 0; i--) {
+                var j = Math.floor(Math.random() * (i + 1));
+                var temp = shoe[i];
+                shoe[i] = shoe[j];
+                shoe[j] = temp;
+            }
+            runningCount = 0;
+            updateDisplay();
+        }
+
+        function dealCard() {
+            if (shoe.length < 20) {
+                showMessage('Reshuffling deck...', 'push');
+                shuffleShoe();
+            }
+            return shoe.pop();
+        }
+
+        function updateCount(card) {
+            runningCount += CARD_VALUES[card.rank];
+        }
+
+        function getHandValue(hand) {
+            var value = 0;
+            var aces = 0;
+            
+            for (var i = 0; i < hand.length; i++) {
+                var card = hand[i];
+                if (card.rank === 'A') {
+                    aces++;
+                    value += 11;
+                } else if (card.rank === 'J' || card.rank === 'Q' || card.rank === 'K') {
+                    value += 10;
+                } else {
+                    value += parseInt(card.rank);
+                }
+            }
+            
+            while (value > 21 && aces > 0) {
+                value -= 10;
+                aces--;
+            }
+            
+            return value;
+        }
+
+        function displayCard(card, hidden) {
+            var cardDiv = document.createElement('div');
+            cardDiv.className = 'card';
+            
+            if (hidden) {
+                cardDiv.classList.add('hidden');
+                cardDiv.textContent = '?';
+            } else {
+                if (card.suit === '\u2665' || card.suit === '\u2666') {
+                    cardDiv.classList.add('red');
+                }
+                cardDiv.textContent = card.rank + card.suit;
+            }
+            
+            return cardDiv;
+        }
+
+        function updateDisplay() {
+            document.getElementById('bankroll').textContent = '$' + bankroll;
+            document.getElementById('count').textContent = runningCount >= 0 ? '+' + runningCount : runningCount;
+            document.getElementById('cardsLeft').textContent = shoe.length;
+            
+            var dealerCardsDiv = document.getElementById('dealerCards');
+            var playerCardsDiv = document.getElementById('playerCards');
+            
+            dealerCardsDiv.innerHTML = '';
+            playerCardsDiv.innerHTML = '';
+            
+            for (var i = 0; i < dealerHand.length; i++) {
+                if (i === 1 && !dealerRevealed) {
+                    dealerCardsDiv.appendChild(displayCard(dealerHand[i], true));
+                } else {
+                    dealerCardsDiv.appendChild(displayCard(dealerHand[i], false));
+                }
+            }
+            
+            for (var i = 0; i < playerHand.length; i++) {
+                playerCardsDiv.appendChild(displayCard(playerHand[i], false));
+            }
+            
+            if (dealerRevealed) {
+                document.getElementById('dealerValue').textContent = '(Value: ' + getHandValue(dealerHand) + ')';
+            } else if (dealerHand.length > 0) {
+                document.getElementById('dealerValue').textContent = '';
+            }
+            
+            if (playerHand.length > 0) {
+                document.getElementById('playerValue').textContent = '(Value: ' + getHandValue(playerHand) + ')';
+            } else {
+                document.getElementById('playerValue').textContent = '';
+            }
+        }
+
+        function showMessage(text, type) {
+            var messageDiv = document.getElementById('message');
+            messageDiv.textContent = text;
+            messageDiv.className = 'message ' + type;
+            messageDiv.style.display = 'block';
+        }
+
+        function hideMessage() {
+            document.getElementById('message').style.display = 'none';
+        }
+
+        function startRound() {
+            var betInput = document.getElementById('betInput');
+            var bet = parseInt(betInput.value);
+            
+            if (bet < 1 || bet > bankroll) {
+                alert('Bet must be between $1 and $' + bankroll);
+                return;
+            }
+            
+            currentBet = bet;
+            playerHand = [];
+            dealerHand = [];
+            dealerRevealed = false;
+            gameActive = true;
+            hideMessage();
+            
+            document.getElementById('betArea').style.display = 'none';
+            document.getElementById('controls').style.display = 'flex';
+            
+            for (var i = 0; i < 2; i++) {
+                var pCard = dealCard();
+                playerHand.push(pCard);
+                updateCount(pCard);
+                
+                var dCard = dealCard();
+                dealerHand.push(dCard);
+                if (i === 0) {
+                    updateCount(dCard);
+                }
+            }
+            
+            updateDisplay();
+            
+            var playerValue = getHandValue(playerHand);
+            if (playerValue === 21) {
+                setTimeout(function() { checkBlackjack(); }, 500);
+            }
+        }
+
+        function checkBlackjack() {
+            dealerRevealed = true;
+            updateCount(dealerHand[1]);
+            updateDisplay();
+            
+            var dealerValue = getHandValue(dealerHand);
+            if (dealerValue === 21) {
+                showMessage('Both have Blackjack! Push!', 'push');
+                endRound(0);
+            } else {
+                showMessage('BLACKJACK! You win $' + Math.floor(currentBet * 1.5) + '!', 'win');
+                endRound(Math.floor(currentBet * 1.5));
+            }
+        }
+
+        function hit() {
+            var card = dealCard();
+            playerHand.push(card);
+            updateCount(card);
+            updateDisplay();
+            
+            var playerValue = getHandValue(playerHand);
+            if (playerValue > 21) {
+                dealerRevealed = true;
+                updateCount(dealerHand[1]);
+                updateDisplay();
+                showMessage('BUST! You lose $' + currentBet, 'lose');
+                endRound(-currentBet);
+            } else if (playerValue === 21) {
+                stand();
+            }
+        }
+
+        function stand() {
+            gameActive = false;
+            dealerRevealed = true;
+            updateCount(dealerHand[1]);
+            document.getElementById('controls').style.display = 'none';
+            
+            playDealerHand();
+        }
+
+        function playDealerHand() {
+            updateDisplay();
+            
+            var dealerValue = getHandValue(dealerHand);
+            
+            if (dealerValue < 17) {
+                setTimeout(function() {
+                    var card = dealCard();
+                    dealerHand.push(card);
+                    updateCount(card);
+                    playDealerHand();
+                }, 1000);
+            } else {
+                determineWinner();
+            }
+        }
+
+        function determineWinner() {
+            var playerValue = getHandValue(playerHand);
+            var dealerValue = getHandValue(dealerHand);
+            
+            if (dealerValue > 21) {
+                showMessage('Dealer busts! You win $' + currentBet + '!', 'win');
+                endRound(currentBet);
+            } else if (playerValue > dealerValue) {
+                showMessage('You win $' + currentBet + '!', 'win');
+                endRound(currentBet);
+            } else if (playerValue < dealerValue) {
+                showMessage('Dealer wins. You lose $' + currentBet, 'lose');
+                endRound(-currentBet);
+            } else {
+                showMessage('Push! It is a tie.', 'push');
+                endRound(0);
+            }
+        }
+
+        function endRound(winnings) {
+            bankroll += winnings;
+            gameActive = false;
+            updateDisplay();
+            
+            document.getElementById('controls').style.display = 'none';
+            
+            if (bankroll <= 0) {
+                showMessage('Game Over! You are out of money.', 'lose');
+            } else {
+                setTimeout(function() {
+                    document.getElementById('betArea').style.display = 'block';
+                    document.getElementById('betInput').max = bankroll;
+                }, 2000);
+            }
+        }
+
+        document.getElementById('dealBtn').addEventListener('click', startRound);
+        document.getElementById('hitBtn').addEventListener('click', hit);
+        document.getElementById('standBtn').addEventListener('click', stand);
+
+        shuffleShoe();
+        updateDisplay();
+    </script>
+</body>
+</html>
